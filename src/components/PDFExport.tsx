@@ -2,6 +2,8 @@ import { useState, useCallback } from "react";
 import { FileDown, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { Persona } from "@/types";
+// DS export gate — wraps the first PDF export of the session with the email modal.
+import { useDSExportGate } from "@/ds/useDSExportGate";
 
 interface PDFExportProps {
   persona: Persona;
@@ -9,8 +11,9 @@ interface PDFExportProps {
 
 export default function PDFExport({ persona }: PDFExportProps) {
   const [exporting, setExporting] = useState(false);
+  const { gate } = useDSExportGate();
 
-  const handleExport = useCallback(async () => {
+  const runPdfExport = useCallback(async () => {
     setExporting(true);
     try {
       // Dynamic import — code-split, only loaded on click
@@ -85,6 +88,7 @@ export default function PDFExport({ persona }: PDFExportProps) {
       setExporting(false);
     }
   }, [persona]);
+  const handleExport = useCallback(() => gate("pdf", runPdfExport), [gate, runPdfExport]);
 
   return (
     <Button
