@@ -12,6 +12,8 @@ import {
 } from "@/components/ui/dialog";
 import { useState, useRef, useCallback } from "react";
 import type { Mode } from "@/types";
+// DS export gate — wraps the first JSON/PDF export of the session with the email modal.
+import { useDSExportGate } from "@/ds/useDSExportGate";
 
 interface ToolbarProps {
   activeTab: string;
@@ -40,7 +42,11 @@ export default function Toolbar({ activeTab, onTabChange }: ToolbarProps) {
 
   const currentMode = project?.mode ?? "workshop";
 
-  const saveProject = useCallback(() => {
+  // DS gate — first JSON/PDF export per session opens the email-capture modal,
+  // then runs the original handler. Subsequent exports pass through.
+  const { gate } = useDSExportGate();
+
+  const runJsonExport = useCallback(() => {
     if (!project) return;
     const dataStr = JSON.stringify(project, null, 2);
     const blob = new Blob([dataStr], { type: "application/json" });
@@ -51,6 +57,7 @@ export default function Toolbar({ activeTab, onTabChange }: ToolbarProps) {
     a.click();
     URL.revokeObjectURL(url);
   }, [project]);
+  const saveProject = useCallback(() => gate("json", runJsonExport), [gate, runJsonExport]);
 
   const handleFileUpload = useCallback(
     (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -78,7 +85,7 @@ export default function Toolbar({ activeTab, onTabChange }: ToolbarProps) {
     setClearOpen(false);
   }, [setProject]);
 
-  const exportAllPDFs = useCallback(async () => {
+  const runBatchPdfExport = useCallback(async () => {
     if (!project || project.personas.length === 0) return;
     setBatchExporting(true);
     try {
@@ -135,6 +142,7 @@ export default function Toolbar({ activeTab, onTabChange }: ToolbarProps) {
       setBatchExporting(false);
     }
   }, [project]);
+  const exportAllPDFs = useCallback(() => gate("pdf", runBatchPdfExport), [gate, runBatchPdfExport]);
 
   return (
     <header className="sticky top-0 z-50 border-b border-slate-200/80 bg-white/85 backdrop-blur-lg">
